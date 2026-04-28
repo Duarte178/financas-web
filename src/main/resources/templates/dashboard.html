@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinançasSmart — Dashboard</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/">💰 FinançasSmart</a>
+  <div class="nav-links">
+    <a href="/" class="active">Dashboard</a>
+    <a href="/financiamento">Financiamento</a>
+    <a href="/nova" class="btn-new">+ Nova Transação</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ALERTA DE SUCESSO -->
+  <div class="alert" th:if="${sucesso}" th:text="${sucesso}"></div>
+
+  <!-- CARDS RESUMO -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total Receitas</div>
+      <div class="value green" th:text="'R$ ' + ${#numbers.formatDecimal(totalReceitas, 1, 'POINT', 2, 'COMMA')}">R$ 0,00</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total Despesas</div>
+      <div class="value red" th:text="'R$ ' + ${#numbers.formatDecimal(totalDespesas, 1, 'POINT', 2, 'COMMA')}">R$ 0,00</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Saldo Atual</div>
+      <div class="value" th:classappend="${saldo >= 0} ? 'gold' : 'red'"
+           th:text="'R$ ' + ${#numbers.formatDecimal(saldo, 1, 'POINT', 2, 'COMMA')}">R$ 0,00</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Taxa de Poupança</div>
+      <div class="value" th:classappend="${taxaPoupanca >= 20} ? 'green' : 'red'"
+           th:text="${taxaPoupanca} + '%'">0%</div>
+    </div>
+  </div>
+
+  <!-- GASTOS POR CATEGORIA -->
+  <div th:if="${!gastosPorCategoria.isEmpty()}">
+    <div class="section-title">Gastos por Categoria</div>
+    <div class="cat-grid">
+      <div class="cat-card" th:each="entry : ${gastosPorCategoria}">
+        <span class="cat-name" th:text="${entry.key}">Categoria</span>
+        <span class="cat-val" th:text="'R$ ' + ${#numbers.formatDecimal(entry.value, 1, 'POINT', 2, 'COMMA')}">R$ 0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABELA DE TRANSAÇÕES -->
+  <div class="section-title">Transações</div>
+
+  <div th:if="${transacoes.isEmpty()}" class="empty">
+    <p>Nenhuma transação ainda.</p>
+    <p><a href="/nova">Adicione sua primeira transação →</a></p>
+  </div>
+
+  <div class="table-wrap" th:unless="${transacoes.isEmpty()}">
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Descrição</th>
+          <th>Categoria</th>
+          <th>Tipo</th>
+          <th>Valor</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="t : ${transacoes}">
+          <td th:text="${#temporals.format(t.data, 'dd/MM/yyyy')}">00/00/0000</td>
+          <td th:text="${t.descricao}">—</td>
+          <td>
+            <span class="badge badge-cat" th:if="${t.categoria}" th:text="${t.categoria}">—</span>
+            <span th:unless="${t.categoria}" style="color:var(--muted)">—</span>
+          </td>
+          <td>
+            <span class="badge" th:classappend="${t.tipo.name() == 'RECEITA'} ? 'badge-receita' : 'badge-despesa'"
+                  th:text="${t.tipo}">TIPO</span>
+          </td>
+          <td th:classappend="${t.tipo.name() == 'RECEITA'} ? 'green' : 'red'"
+              th:text="'R$ ' + ${#numbers.formatDecimal(t.valor, 1, 'POINT', 2, 'COMMA')}">R$ 0</td>
+          <td>
+            <a class="action-btn btn-edit" th:href="@{/editar/{id}(id=${t.id})}">Editar</a>
+            <a class="action-btn btn-del" th:href="@{/deletar/{id}(id=${t.id})}"
+               onclick="return confirm('Confirma exclusão?')">Excluir</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</body>
+</html>

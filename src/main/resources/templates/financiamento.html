@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FinançasSmart — Financiamento de Veículos</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/">💰 FinançasSmart</a>
+  <div class="nav-links">
+    <a href="/">Dashboard</a>
+    <a href="/financiamento" class="active">Financiamento</a>
+    <a href="/nova" class="btn-new">+ Nova Transação</a>
+  </div>
+</nav>
+
+<main>
+
+  <div class="section-title" style="margin-bottom: 1.5rem;">Simulador de Financiamento de Veículos</div>
+
+  <div class="financ-layout">
+
+    <!-- FORMULÁRIO DA SIMULAÇÃO -->
+    <div class="financ-form-card">
+      <div class="financ-form-title">Dados do Financiamento</div>
+
+      <div class="form-group">
+        <label>Valor do Veículo (R$)</label>
+        <input type="number" id="valorVeiculo" placeholder="Ex: 50000" min="0" step="100" oninput="calcular()"/>
+      </div>
+
+      <div class="form-group">
+        <label>Valor de Entrada (R$)</label>
+        <input type="number" id="entrada" placeholder="Ex: 10000" min="0" step="100" oninput="calcular()"/>
+      </div>
+
+      <div class="form-group">
+        <label>Taxa de Juros Mensal (%)</label>
+        <input type="number" id="taxa" placeholder="Ex: 1.5" min="0" step="0.01" oninput="calcular()"/>
+      </div>
+
+      <div class="form-group">
+        <label>Prazo (meses)</label>
+        <select id="prazo" onchange="calcular()">
+          <option value="">Selecione...</option>
+          <option value="12">12 meses (1 ano)</option>
+          <option value="24">24 meses (2 anos)</option>
+          <option value="36">36 meses (3 anos)</option>
+          <option value="48">48 meses (4 anos)</option>
+          <option value="60">60 meses (5 anos)</option>
+          <option value="72">72 meses (6 anos)</option>
+          <option value="84">84 meses (7 anos)</option>
+        </select>
+      </div>
+
+      <div id="erroMsg" class="financ-error" style="display:none;"></div>
+
+      <button class="btn-submit" onclick="calcular()" style="margin-top:0.5rem;">Simular</button>
+    </div>
+
+    <!-- RESULTADOS -->
+    <div class="financ-results" id="resultados" style="display:none;">
+
+      <div class="financ-cards">
+        <div class="financ-card">
+          <div class="financ-card-label">Valor Financiado</div>
+          <div class="financ-card-val gold" id="resFinanciado">R$ 0,00</div>
+        </div>
+        <div class="financ-card">
+          <div class="financ-card-label">Parcela Mensal</div>
+          <div class="financ-card-val green" id="resParcela">R$ 0,00</div>
+        </div>
+        <div class="financ-card">
+          <div class="financ-card-label">Total Pago</div>
+          <div class="financ-card-val" id="resTotalPago" style="color:var(--text)">R$ 0,00</div>
+        </div>
+        <div class="financ-card">
+          <div class="financ-card-label">Total de Juros</div>
+          <div class="financ-card-val red" id="resJuros">R$ 0,00</div>
+        </div>
+      </div>
+
+      <!-- TABELA DE AMORTIZAÇÃO -->
+      <div class="section-title" style="margin-top:1.5rem; margin-bottom:1rem;">Tabela de Amortização (Price)</div>
+      <div class="table-wrap">
+        <table id="tabelaAmortizacao">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Parcela</th>
+              <th>Juros</th>
+              <th>Amortização</th>
+              <th>Saldo Devedor</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<script>
+  function fmt(valor) {
+    return 'R$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function calcular() {
+    const valorVeiculo = parseFloat(document.getElementById('valorVeiculo').value) || 0;
+    const entrada      = parseFloat(document.getElementById('entrada').value) || 0;
+    const taxaMensal   = parseFloat(document.getElementById('taxa').value) || 0;
+    const prazo        = parseInt(document.getElementById('prazo').value) || 0;
+    const erroEl       = document.getElementById('erroMsg');
+    const resultEl     = document.getElementById('resultados');
+
+    erroEl.style.display = 'none';
+
+    if (!valorVeiculo || !taxaMensal || !prazo) {
+      resultEl.style.display = 'none';
+      return;
+    }
+    if (entrada >= valorVeiculo) {
+      erroEl.textContent = 'A entrada deve ser menor que o valor do veículo.';
+      erroEl.style.display = 'block';
+      resultEl.style.display = 'none';
+      return;
+    }
+
+    const pv = valorVeiculo - entrada;
+    const i  = taxaMensal / 100;
+
+    // Fórmula Price: PMT = PV * i*(1+i)^n / ((1+i)^n - 1)
+    const fator = Math.pow(1 + i, prazo);
+    const pmt   = pv * (i * fator) / (fator - 1);
+
+    const totalPago  = pmt * prazo;
+    const totalJuros = totalPago - pv;
+
+    document.getElementById('resFinanciado').textContent = fmt(pv);
+    document.getElementById('resParcela').textContent    = fmt(pmt);
+    document.getElementById('resTotalPago').textContent  = fmt(totalPago);
+    document.getElementById('resJuros').textContent      = fmt(totalJuros);
+
+    // Tabela de amortização
+    const tbody = document.getElementById('tabelaBody');
+    tbody.innerHTML = '';
+    let saldo = pv;
+    for (let k = 1; k <= prazo; k++) {
+      const juros = saldo * i;
+      const amort = pmt - juros;
+      saldo -= amort;
+      if (saldo < 0.005) saldo = 0;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="color:var(--muted)">${k}</td>
+        <td style="color:var(--green)">${fmt(pmt)}</td>
+        <td style="color:var(--red)">${fmt(juros)}</td>
+        <td style="color:var(--text)">${fmt(amort)}</td>
+        <td style="color:var(--gold)">${fmt(saldo)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    resultEl.style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
